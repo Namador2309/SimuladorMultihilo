@@ -1,0 +1,42 @@
+{
+  "configuracion": {
+    "verde": 1.0,
+    "amarillo": 0.3,
+    "tasa_llegada": 20.0,
+    "duracion": 12.0,
+    "tiempo_cruce": 0.4,
+    "capacidad": 2,
+    "semilla": 250
+  },
+  "generados": 232,
+  "atendidos": 51,
+  "no_atendidos": 181,
+  "atendidos_por_acceso": {
+    "Norte": 13,
+    "Sur": 14,
+    "Este": 12,
+    "Oeste": 12
+  },
+  "espera_promedio": 4.752745098032642,
+  "espera_maxima": 9.843999999808148,
+  "ocupacion_maxima": 2,
+  "violaciones_seguridad": 0,
+  "detalle_violaciones": [],
+  "ciclos_completos": 2,
+  "secuencia_verdes": [
+    "Norte",
+    "Sur",
+    "Este",
+    "Oeste",
+    "Norte",
+    "Sur",
+    "Este",
+    "Oeste",
+    "Norte",
+    "Sur"
+  ],
+  "duracion_efectiva": 12.25,
+  "hilos_finalizados": true,
+  "hilos_creados": 234,
+  "errores_hilos": []
+}

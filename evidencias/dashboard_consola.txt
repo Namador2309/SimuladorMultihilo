@@ -1,0 +1,121 @@
+======================================================================
+                    TRAFFIC SIMULATOR v1.0
+             Concurrent Traffic Simulation | SC-250
+======================================================================
+Tiempo:    0.0s   Generados:    0   Atendidos:    0
+
+                     Norte: VERDE | cola 0
+                           |  v  |
+Oeste: ROJO | cola 0 --> [ CRUCE ] <-- Este: ROJO | cola 0
+                           |  ^  |
+                     Sur: ROJO | cola 0
+
+Ocupación: 0  
+Dentro: vacío
+----------------------------------------------------------------------
+EVENTOS RECIENTES
+   0.00s | FASE         | -    | Norte | Cambio de semáforo
+----------------------------------------------------------------------
+======================================================================
+                    TRAFFIC SIMULATOR v1.0
+             Concurrent Traffic Simulation | SC-250
+======================================================================
+Tiempo:    0.2s   Generados:    2   Atendidos:    0
+
+                     Norte: VERDE | cola 0
+                           |  v  |
+Oeste: ROJO | cola 0 --> [ CRUCE ] <-- Este: ROJO | cola 0
+                           |  ^  |
+                     Sur: ROJO | cola 1
+
+Ocupación: 1  #
+Dentro: 2:Norte
+----------------------------------------------------------------------
+EVENTOS RECIENTES
+   0.00s | FASE         | -    | Norte | Cambio de semáforo
+   0.06s | LLEGADA      | 1    | Sur   | Vehículo en cola
+   0.06s | ESPERA       | 1    | Sur   | Espera de turno, verde o capacidad
+   0.14s | LLEGADA      | 2    | Norte | Vehículo en cola
+   0.14s | ENTRADA      | 2    | Norte | Ingreso autorizado
+----------------------------------------------------------------------
+======================================================================
+                    TRAFFIC SIMULATOR v1.0
+             Concurrent Traffic Simulation | SC-250
+======================================================================
+Tiempo:    0.4s   Generados:    3   Atendidos:    0
+
+                     Norte: VERDE | cola 0
+                           |  v  |
+Oeste: ROJO | cola 0 --> [ CRUCE ] <-- Este: ROJO | cola 0
+                           |  ^  |
+                     Sur: ROJO | cola 2
+
+Ocupación: 1  #
+Dentro: 2:Norte
+----------------------------------------------------------------------
+EVENTOS RECIENTES
+   0.06s | LLEGADA      | 1    | Sur   | Vehículo en cola
+   0.06s | ESPERA       | 1    | Sur   | Espera de turno, verde o capacidad
+   0.14s | LLEGADA      | 2    | Norte | Vehículo en cola
+   0.14s | ENTRADA      | 2    | Norte | Ingreso autorizado
+   0.25s | LLEGADA      | 3    | Sur   | Vehículo en cola
+   0.25s | ESPERA       | 3    | Sur   | Espera de turno, verde o capacidad
+----------------------------------------------------------------------
+======================================================================
+                    TRAFFIC SIMULATOR v1.0
+             Concurrent Traffic Simulation | SC-250
+======================================================================
+Tiempo:    0.5s   Generados:    3   Atendidos:    1
+
+                     Norte: ROJO | cola 0
+                           |  v  |
+Oeste: ROJO | cola 0 --> [ CRUCE ] <-- Este: ROJO | cola 0
+                           |  ^  |
+                     Sur: ROJO | cola 0
+
+Ocupación: 0  
+Dentro: vacío
+----------------------------------------------------------------------
+EVENTOS RECIENTES
+   0.52s | FASE         | -    |       | Todos los accesos en rojo
+   0.52s | CIERRE       | -    |       | Duración configurada cumplida
+   0.52s | NO_ATENDIDO  | 1    | Sur   | Fin de ventana de servicio o interrupción; pendiente en cola
+   0.52s | NO_ATENDIDO  | 3    | Sur   | Fin de ventana de servicio o interrupción; pendiente en cola
+   0.53s | SALIDA       | 2    | Norte | Cruce completado
+   0.53s | FIN          | -    |       | Todos los hilos han finalizado
+----------------------------------------------------------------------
+
+ESTADÍSTICAS FINALES
+{
+  "configuracion": {
+    "verde": 1.5,
+    "amarillo": 0.3,
+    "tasa_llegada": 10.0,
+    "duracion": 0.5,
+    "tiempo_cruce": 0.4,
+    "capacidad": 2,
+    "semilla": 250
+  },
+  "generados": 3,
+  "atendidos": 1,
+  "no_atendidos": 2,
+  "atendidos_por_acceso": {
+    "Norte": 1,
+    "Sur": 0,
+    "Este": 0,
+    "Oeste": 0
+  },
+  "espera_promedio": 0.0,
+  "espera_maxima": 0.0,
+  "ocupacion_maxima": 1,
+  "violaciones_seguridad": 0,
+  "detalle_violaciones": [],
+  "ciclos_completos": 0,
+  "secuencia_verdes": [
+    "Norte"
+  ],
+  "duracion_efectiva": 0.5319999998901039,
+  "hilos_finalizados": true,
+  "hilos_creados": 5,
+  "errores_hilos": []
+}

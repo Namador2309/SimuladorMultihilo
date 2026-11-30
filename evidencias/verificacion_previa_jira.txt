@@ -1,0 +1,7 @@
+VERIFICACIÓN PREVIA A LA GESTIÓN JIRA — 26/11/2026 (America/Costa_Rica)
+Comando: python ejecutar_pruebas.py
+Entorno: Python 3.12.1 / Windows.
+Resultado observado: Ran 23 tests in 4.447s; OK; código de salida 0.
+No se modificó el código. La evidencia original de pruebas y escenarios se conserva.
+Se verificaron además los conteos de LLEGADA, SALIDA y NO_ATENDIDO de los tres CSV contra los JSON originales.
+Las revisiones humanas, el ensayo físico Ctrl+C y la apariencia ANSI siguen pendientes.
