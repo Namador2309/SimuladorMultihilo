@@ -109,4 +109,3 @@ Consulte [resultados de pruebas](evidencias/resultados_pruebas.md), [comparació
 
 **Integrantes:** Josué Mora Salas, Walter Rojas Gonzalez, Erick Marin Monge y Nathalie Amador Fernández.
 
-Los créditos se transcriben del enunciado. Las evidencias documentan implementación y ejecuciones reales; no atribuyen tareas individuales, reuniones ni retroalimentación no suministradas.
