@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traffic Simulator · SC-250</title>
+<style>
+  :root {
+    --bg: #0F1729; --panel: #172238; --panel-2: #1E2B45; --line: #2A3A5A;
+    --text: #EEF2F8; --muted: #9AA8C1; --green: #34C77B; --amber: #F2B134; --red: #EF5B5B;
+    --norte: #5B8DEF; --sur: #A78BFA; --este: #2DD4BF; --oeste: #F472B6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 18px 28px; border-bottom: 1px solid var(--line); }
+  header .dots { display: flex; gap: 6px; }
+  header .dots span { width: 12px; height: 12px; border-radius: 50%; }
+  header h1 { margin: 0; font-size: 20px; letter-spacing: .5px; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+  .estado-pill { margin-left: auto; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--panel-2); color: var(--muted); }
+  .estado-pill.on { background: rgba(52,199,123,.15); color: var(--green); }
+  main { display: grid; grid-template-columns: minmax(420px, 1fr) 420px; gap: 24px; padding: 24px 28px; max-width: 1400px; margin: 0 auto; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .panel h2 { margin: 0 0 14px; font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); font-weight: 600; }
+  .mapa { display: flex; flex-direction: column; gap: 16px; }
+  svg { width: 100%; height: auto; display: block; }
+  .barra { height: 8px; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
+  .barra div { height: 100%; width: 0; background: linear-gradient(90deg, var(--green), var(--amber)); transition: width .2s linear; }
+  .tiempo { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; }
+  .lado { display: flex; flex-direction: column; gap: 20px; }
+  .campos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  input, select { width: 100%; min-width: 0; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 8px 10px; font: inherit; }
+  input:focus, select:focus { outline: 2px solid var(--norte); outline-offset: 0; }
+  .campo-ancho { grid-column: 1 / -1; }
+  .botones { display: flex; gap: 10px; margin-top: 14px; }
+  button { flex: 1; border: 0; border-radius: 10px; padding: 11px; font: 600 14px inherit; font-family: inherit; cursor: pointer; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-go { background: var(--green); color: #0B2416; }
+  .btn-stop { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
+  .btn-exp { background: var(--norte); color: #0B1A3A; }
+  .error { color: var(--red); font-size: 13px; min-height: 18px; margin-top: 8px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .kpi { background: var(--panel-2); border-radius: 12px; padding: 12px; }
+  .kpi b { display: block; font-size: 26px; line-height: 1.1; }
+  .kpi span { font-size: 12px; color: var(--muted); }
+  .eventos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .eventos li { display: grid; grid-template-columns: 52px 92px 1fr; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--panel-2); }
+  .eventos .t { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .eventos .tipo { font-weight: 600; }
+  .resumen { grid-column: 1 / -1; display: none; }
+  .resumen.visible { display: block; }
+  .res-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .ok { color: var(--green); } .mal { color: var(--red); }
+  .res-pie { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+  .res-pie button { flex: 0 0 auto; padding: 10px 22px; }
+  .res-pie span { color: var(--muted); font-size: 13px; }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="dots"><span style="background:var(--red)"></span><span style="background:var(--amber)"></span><span style="background:var(--green)"></span></div>
+  <div><h1>Traffic Simulator</h1><p>Simulador de tráfico multihilo · SC-250 Paradigmas de Programación</p></div>
+  <div id="pill" class="estado-pill">En espera</div>
+</header>
+
+<main>
+  <section class="panel mapa">
+    <h2>Intersección en tiempo real</h2>
+    <svg id="cruce" viewBox="0 0 600 600" role="img" aria-label="Intersección con cuatro accesos"></svg>
+    <div class="barra"><div id="progreso"></div></div>
+    <div class="tiempo"><span id="t-actual">0.0 s</span><span id="fase-texto">Sin simulación</span><span id="t-total">12.0 s</span></div>
+  </section>
+
+  <div class="lado">
+    <section class="panel">
+      <h2>Configuración</h2>
+      <div class="campos">
+        <label class="campo-ancho">Escenario
+          <select id="escenario">
+            <option value="normal">Normal · 3 llegadas/s</option>
+            <option value="reducido">Reducido · 1 llegada/s</option>
+            <option value="elevado">Elevado · 20 llegadas/s</option>
+            <option value="">Personalizado</option>
+          </select>
+        </label>
+        <label>Duración (s)<input id="duracion" type="number" step="0.5" min="0.5"></label>
+        <label>Verde por acceso (s)<input id="verde" type="number" step="0.1" min="0.1"></label>
+        <label>Amarillo (s)<input id="amarillo" type="number" step="0.1" min="0.1"></label>
+        <label>Llegadas por segundo<input id="tasa_llegada" type="number" step="0.5" min="0.1"></label>
+        <label>Tiempo de cruce (s)<input id="tiempo_cruce" type="number" step="0.1" min="0.1"></label>
+        <label>Capacidad del cruce<input id="capacidad" type="number" step="1" min="1"></label>
+        <label class="campo-ancho">Semilla<input id="semilla" type="number" step="1" min="0"></label>
+      </div>
+      <div class="botones">
+        <button id="iniciar" class="btn-go">▶ Iniciar</button>
+        <button id="detener" class="btn-stop" disabled>■ Detener</button>
+      </div>
+      <div id="error" class="error"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Métricas en vivo</h2>
+      <div class="kpis">
+        <div class="kpi"><b id="k-gen">0</b><span>Generados</span></div>
+        <div class="kpi"><b id="k-ate">0</b><span>Atendidos</span></div>
+        <div class="kpi"><b id="k-cola">0</b><span>En cola</span></div>
+        <div class="kpi"><b id="k-dentro">0</b><span>En el cruce</span></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Últimos eventos</h2>
+      <ul id="eventos" class="eventos"><li><span class="t">—</span><span class="tipo">—</span><span>Inicie una simulación</span></li></ul>
+    </section>
+  </div>
+
+  <section id="resumen" class="panel resumen">
+    <h2>Resumen final y auditoría</h2>
+    <div id="res-grid" class="res-grid"></div>
+    <div class="res-pie">
+      <button id="exportar" class="btn-exp">Exportar CSV y JSON</button>
+      <span id="exp-msg"></span>
+    </div>
+  </section>
+</main>
+
+<script>
+const ACCESOS = ['Norte', 'Sur', 'Este', 'Oeste'];
+const COLOR = { Norte: 'var(--norte)', Sur: 'var(--sur)', Este: 'var(--este)', Oeste: 'var(--oeste)' };
+const ESCENARIOS = {
+  normal:   { verde: 1.5, tasa_llegada: 3 },
+  reducido: { verde: 2,   tasa_llegada: 1 },
+  elevado:  { verde: 1,   tasa_llegada: 20 },
+};
+const BASE = { duracion: 12, verde: 1.5, amarillo: 0.3, tasa_llegada: 3, tiempo_cruce: 0.4, capacidad: 2, semilla: 250 };
+const CAMPOS = Object.keys(BASE);
+const TIPOS = {
+  LLEGADA: ['Llegada', 'var(--muted)'], ESPERA: ['Espera', 'var(--muted)'], ENTRADA: ['Entrada', 'var(--green)'],
+  SALIDA: ['Salida', 'var(--norte)'], FASE: ['Semáforo', 'var(--amber)'], NO_ATENDIDO: ['No atendido', 'var(--red)'],
+  CIERRE: ['Cierre', 'var(--red)'], FIN: ['Fin', 'var(--green)'],
+};
+const $ = id => document.getElementById(id);
+
+// ---------- Configuración ----------
+function aplicarEscenario() {
+  const valores = { ...BASE, ...(ESCENARIOS[$('escenario').value] || {}) };
+  CAMPOS.forEach(c => $(c).value = valores[c]);
+}
+$('escenario').addEventListener('change', aplicarEscenario);
+CAMPOS.forEach(c => $(c).addEventListener('input', () => { $('escenario').value = ''; }));
+aplicarEscenario();
+
+async function llamar(ruta, cuerpo) {
+  const r = await fetch(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo || {}) });
+  const datos = await r.json();
+  if (!r.ok) throw new Error(datos.error || 'Error');
+  return datos;
+}
+
+$('iniciar').onclick = async () => {
+  $('error').textContent = ''; $('exp-msg').textContent = '';
+  const cuerpo = {};
+  CAMPOS.forEach(c => cuerpo[c] = $(c).value);
+  try { await llamar('/api/iniciar', cuerpo); } catch (e) { $('error').textContent = e.message; }
+};
+$('detener').onclick = () => llamar('/api/detener').catch(() => {});
+$('exportar').onclick = async () => {
+  try {
+    const r = await llamar('/api/exportar');
+    $('exp-msg').innerHTML = `Guardado en <b>resultados/</b>: ${r.csv} y ${r.json}`;
+  } catch (e) { $('exp-msg').textContent = e.message; }
+};
+
+// ---------- Dibujo de la intersección ----------
+// Posición del primer vehículo en cola y dirección en que crece la fila, por acceso.
+const COLA = {
+  Norte: { x: 270, y: 222, dx: 0, dy: -26, w: 18, h: 22 },
+  Sur:   { x: 330, y: 378, dx: 0, dy: 26,  w: 18, h: 22 },
+  Este:  { x: 378, y: 270, dx: 26, dy: 0,  w: 22, h: 18 },
+  Oeste: { x: 222, y: 330, dx: -26, dy: 0, w: 22, h: 18 },
+};
+const LUZ = { Norte: [196, 150], Sur: [386, 380], Este: [380, 160], Oeste: [196, 386] };
+const ETIQ = { Norte: [372, 28], Sur: [228, 586], Este: [588, 226], Oeste: [12, 386] };
+
+function colorLuz(acceso, estado, lampara) {
+  const activo = estado.acceso === acceso;
+  const fase = activo ? estado.fase : 'ROJO';
+  const encendida = (lampara === 0 && fase === 'ROJO') || (lampara === 1 && fase === 'AMARILLO') || (lampara === 2 && fase === 'VERDE');
+  const base = ['#EF5B5B', '#F2B134', '#34C77B'][lampara];
+  return encendida ? base : '#2A3550';
+}
+
+function dibujar(estado) {
+  const p = [];
+  // Fondo y calles
+  p.push('<rect width="600" height="600" rx="18" fill="#132036"/>');
+  p.push('<rect x="240" y="0" width="120" height="600" fill="#26324A"/><rect x="0" y="240" width="600" height="120" fill="#26324A"/>');
+  // Líneas centrales discontinuas
+  p.push('<line x1="300" y1="0" x2="300" y2="236" stroke="#F2B134" stroke-width="2" stroke-dasharray="12 10" opacity=".55"/>');
+  p.push('<line x1="300" y1="364" x2="300" y2="600" stroke="#F2B134" stroke-width="2" stroke-dasharray="12 10" opacity=".55"/>');
+  p.push('<line x1="0" y1="300" x2="236" y2="300" stroke="#F2B134" stroke-width="2" stroke-dasharray="12 10" opacity=".55"/>');
+  p.push('<line x1="364" y1="300" x2="600" y2="300" stroke="#F2B134" stroke-width="2" stroke-dasharray="12 10" opacity=".55"/>');
+  // Pasos peatonales
+  for (let i = 0; i < 6; i++) {
+    const o = 246 + i * 19;
+    p.push(`<rect x="${o}" y="226" width="10" height="10" fill="#3A4864"/><rect x="${o}" y="364" width="10" height="10" fill="#3A4864"/>`);
+    p.push(`<rect x="226" y="${o}" width="10" height="10" fill="#3A4864"/><rect x="364" y="${o}" width="10" height="10" fill="#3A4864"/>`);
+  }
+  // Zona del cruce, resaltada con el color del acceso habilitado
+  const borde = estado.acceso && estado.fase === 'VERDE' ? COLOR[estado.acceso] : estado.fase === 'AMARILLO' ? 'var(--amber)' : '#3A4864';
+  p.push(`<rect x="244" y="244" width="112" height="112" rx="10" fill="#1D2940" stroke="${borde}" stroke-width="3"/>`);
+
+  // Colas por acceso
+  const colas = estado.colas || {};
+  ACCESOS.forEach(a => {
+    const c = COLA[a], n = colas[a] || 0, visibles = Math.min(n, 8);
+    for (let i = 0; i < visibles; i++) {
+      const x = c.x + c.dx * i - c.w / 2, y = c.y + c.dy * i - c.h / 2;
+      p.push(`<rect x="${x}" y="${y}" width="${c.w}" height="${c.h}" rx="5" fill="${COLOR[a]}"/>`);
+    }
+    const [lx, ly] = ETIQ[a];
+    const anchor = (a === 'Este' || a === 'Sur') ? 'end' : 'start';
+    p.push(`<text x="${lx}" y="${ly}" text-anchor="${anchor}" fill="${COLOR[a]}" font-size="15" font-weight="700">${a} · ${n} en cola</text>`);
+  });
+
+  // Semáforos (carcasa vertical con 3 lámparas)
+  ACCESOS.forEach(a => {
+    const [x, y] = LUZ[a];
+    p.push(`<rect x="${x}" y="${y}" width="22" height="62" rx="7" fill="#0B1220" stroke="#2A3A5A"/>`);
+    for (let l = 0; l < 3; l++) p.push(`<circle cx="${x + 11}" cy="${y + 11 + l * 20}" r="7" fill="${colorLuz(a, estado, l)}"/>`);
+  });
+
+  // Vehículos dentro del cruce
+  const dentro = estado.dentro || [];
+  dentro.forEach((a, i) => {
+    const col = i % 3, fila = Math.floor(i / 3);
+    p.push(`<rect x="${262 + col * 28}" y="${270 + fila * 30}" width="22" height="22" rx="6" fill="${COLOR[a]}" stroke="#EEF2F8" stroke-width="2"/>`);
+  });
+  if (!dentro.length) p.push('<text x="300" y="305" text-anchor="middle" fill="#5D6C89" font-size="13">cruce libre</text>');
+
+  $('cruce').innerHTML = p.join('');
+}
+
+// ---------- Paneles ----------
+const FASES = { VERDE: 'Verde', AMARILLO: 'Amarillo', ROJO: 'Rojo / despeje' };
+
+function actualizar(estado) {
+  dibujar(estado);
+  const total = estado.config ? estado.config.duracion : 12;
+  const t = Math.min(estado.transcurrido || 0, total);
+  $('progreso').style.width = (estado.transcurrido ? (t / total) * 100 : 0) + '%';
+  $('t-actual').textContent = t.toFixed(1) + ' s';
+  $('t-total').textContent = total.toFixed(1) + ' s';
+  $('fase-texto').textContent = estado.activo
+    ? (estado.acceso ? `${estado.acceso}: ${FASES[estado.fase] || estado.fase}` : 'Todos en rojo')
+    : (estado.resumen ? 'Simulación finalizada' : 'Sin simulación');
+
+  $('pill').textContent = estado.activo ? 'Simulando' : (estado.resumen ? 'Finalizada' : 'En espera');
+  $('pill').classList.toggle('on', !!estado.activo);
+  $('iniciar').disabled = !!estado.activo;
+  $('detener').disabled = !estado.activo;
+
+  const enCola = Object.values(estado.colas || {}).reduce((s, n) => s + n, 0);
+  $('k-gen').textContent = estado.generados || 0;
+  $('k-ate').textContent = estado.atendidos || 0;
+  $('k-cola').textContent = enCola;
+  $('k-dentro').textContent = (estado.dentro || []).length;
+
+  if (estado.eventos && estado.eventos.length) {
+    $('eventos').innerHTML = estado.eventos.slice().reverse().map(e => {
+      const [nombre, color] = TIPOS[e.tipo] || [e.tipo, 'var(--text)'];
+      const quien = e.vehiculo ? `Vehículo ${e.vehiculo}` : '';
+      const detalle = e.tipo === 'FASE' ? `${e.acceso || 'Todos'} → ${FASES[e.fase] || e.fase}` : [quien, e.acceso].filter(Boolean).join(' · ') || e.descripcion;
+      return `<li><span class="t">${e.tiempo.toFixed(2)}s</span><span class="tipo" style="color:${color}">${nombre}</span><span>${detalle}</span></li>`;
+    }).join('');
+  }
+
+  const r = estado.resumen;
+  $('resumen').classList.toggle('visible', !!r);
+  if (r) {
+    const sinViol = r.violaciones_seguridad === 0;
+    const balance = r.generados === r.atendidos + r.no_atendidos;
+    const items = [
+      ['Generados', r.generados], ['Atendidos', r.atendidos], ['No atendidos', r.no_atendidos],
+      ['Espera promedio', r.espera_promedio.toFixed(2) + ' s'], ['Espera máxima', r.espera_maxima.toFixed(2) + ' s'],
+      ['Ocupación máxima', `${r.ocupacion_maxima} / ${r.configuracion.capacidad}`], ['Ciclos completos', r.ciclos_completos],
+      ['Violaciones · ' + (sinViol ? 'sin infracciones' : 'revisar'), r.violaciones_seguridad, sinViol ? 'ok' : 'mal'],
+      ['Balance · ' + (balance ? 'gen. = aten. + no aten.' : 'no cuadra'), balance ? '✓' : '✗', balance ? 'ok' : 'mal'],
+      ['Hilos · ' + (r.hilos_finalizados ? 'todos finalizados' : 'alguno sigue vivo'), r.hilos_creados, r.hilos_finalizados ? 'ok' : 'mal'],
+    ];
+    $('res-grid').innerHTML = items.map(([k, v, cls]) => `<div class="kpi"><b class="${cls || ''}">${v}</b><span>${k}</span></div>`).join('');
+  }
+}
+
+async function ciclo() {
+  try { actualizar(await (await fetch('/api/estado')).json()); } catch (e) { $('pill').textContent = 'Sin conexión'; }
+  setTimeout(ciclo, 200);
+}
+ciclo();
+</script>
+</body>
+</html>
